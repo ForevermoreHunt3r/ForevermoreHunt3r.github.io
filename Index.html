@@ -1,0 +1,524 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sims Challenge Roulette</title>
+<meta name="claude:search" content="A random challenge generator for The Sims 4. Roll an aspiration, a trait, a career, a skill to focus on and up to five activities drawn from the base game and any expansion or game packs you own. Lock or reroll any piece, tick off activities as you play, and keep a history of past rolls. Also called a Sims 4 randomizer or challenge roller.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column. Settings and pack filter on top, the rolled Sim (aspiration, trait, career) as the main card, activities below it, history last. */
+:root {
+  --bg: #f1f6f2;
+  --surface: #ffffff;
+  --fg: #12201a;
+  --muted: #587064;
+  --line: #d6e2da;
+  --accent: #178a4c;
+  --accent-ink: #ffffff;
+  --accent-soft: #dff2e6;
+  --gp: #6a5acd;
+  --warn: #c2410c;
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1612; --surface: #15211a; --fg: #e6f1ea; --muted: #8fa89a; --line: #25372c;
+    --accent: #4fd88a; --accent-ink: #072414; --accent-soft: #1b3a29; --gp: #a99bff; --warn: #fb923c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1612; --surface: #15211a; --fg: #e6f1ea; --muted: #8fa89a; --line: #25372c;
+  --accent: #4fd88a; --accent-ink: #072414; --accent-soft: #1b3a29; --gp: #a99bff; --warn: #fb923c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; margin: 0;
+  padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+h1 { font-size: 30px; line-height: 1.1; letter-spacing: -0.01em; display: flex; align-items: center; gap: 12px; }
+.plumb { width: 16px; height: 28px; background: var(--accent); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); flex: none; }
+.sub { margin: 6px 0 0; color: var(--muted); max-width: 60ch; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: transparent; padding: 6px 13px; font-weight: 500; min-width: 38px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.label { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.ghost { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-size: 13px; }
+.ghost:hover { border-color: var(--accent); }
+.ghost.danger[data-confirm="1"] { border-color: var(--warn); color: var(--warn); }
+.spacer { flex: 1; }
+.primary { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 12px 22px; font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+.primary:hover { filter: brightness(1.06); }
+
+details.packs { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+details.packs summary { padding: 11px 14px; cursor: pointer; font-weight: 500; display: flex; justify-content: space-between; gap: 12px; align-items: center; list-style-position: inside; }
+details.packs summary span { color: var(--muted); font-size: 13px; font-weight: 400; }
+.packs-body { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 14px; border-top: 1px solid var(--line); }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+.group h3 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-family: var(--font-body); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: transparent; border-radius: 99px; padding: 4px 11px; font-size: 13px; color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); }
+.chip.fixed { cursor: default; background: var(--accent-soft); border-color: var(--accent); color: var(--fg); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.pool { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+ul.rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+ul.rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding: 13px 0; border-top: 1px solid var(--line); }
+ul.rows li:first-child { border-top: 0; }
+.cell { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.core .val { font-family: var(--font-display); font-size: 24px; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
+.pill { font-size: 11px; font-weight: 600; letter-spacing: .05em; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; align-self: flex-start; color: var(--muted); }
+.pill.ep { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.pill.gp { color: var(--gp); }
+.acts label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; min-width: 0; }
+.acts input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin: 1px 0 0; }
+.acts .txt { overflow-wrap: anywhere; font-weight: 500; }
+.acts li.done .txt { color: var(--muted); text-decoration: line-through; font-weight: 400; }
+.acts .pill { margin-left: 30px; }
+.btns { display: flex; gap: 6px; }
+.mini { border: 1px solid var(--line); background: transparent; border-radius: 8px; padding: 3px 9px; font-size: 12px; color: var(--muted); }
+.mini:hover { border-color: var(--accent); color: var(--fg); }
+.mini[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); font-weight: 600; }
+.mini[disabled] { opacity: .4; cursor: default; }
+
+.progress { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
+.progress-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.progress-top strong { font-family: var(--font-display); font-size: 18px; font-variant-numeric: tabular-nums; }
+.bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+.finished { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; font-family: var(--font-display); font-weight: 700; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.note { color: var(--muted); font-size: 13px; max-width: 62ch; margin: 0; }
+.hist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.hist li { padding: 10px 2px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.hist .h-main { min-width: 0; overflow-wrap: anywhere; }
+.hist .h-sub { color: var(--muted); font-size: 13px; }
+.hist .h-n { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.sec-head h2 { font-size: 18px; }
+@media (max-width: 440px) { h1 { font-size: 26px; } .core .val { font-size: 21px; } ul.rows li { grid-template-columns: minmax(0, 1fr); } .btns { justify-content: flex-start; } .acts .btns { margin-left: 30px; } }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1><span class="plumb" aria-hidden="true"></span>Sims Challenge Roulette</h1>
+    <p class="sub">Roll an aspiration, a trait, a career, a skill to focus on and up to five activities. Everything comes from the base game plus whichever packs you turn on.</p>
+  </header>
+
+  <section class="controls" aria-label="Settings">
+    <span class="label">Activities
+      <span class="seg" id="seg" role="group" aria-label="Number of activities">
+        <button type="button" data-act="n" data-v="1" aria-pressed="false">1</button>
+        <button type="button" data-act="n" data-v="2" aria-pressed="false">2</button>
+        <button type="button" data-act="n" data-v="3" aria-pressed="false">3</button>
+        <button type="button" data-act="n" data-v="4" aria-pressed="false">4</button>
+        <button type="button" data-act="n" data-v="5" aria-pressed="false">5</button>
+      </span>
+    </span>
+    <span class="spacer"></span>
+    <button type="button" class="primary" data-act="rollall">Roll a new challenge</button>
+  </section>
+
+  <details class="packs" id="packs">
+    <summary>Packs in the pool <span id="packsum"></span></summary>
+    <div class="packs-body">
+      <div class="quick">
+        <button type="button" class="ghost" data-act="packs" data-v="all">All packs</button>
+        <button type="button" class="ghost" data-act="packs" data-v="ep">Expansions only</button>
+        <button type="button" class="ghost" data-act="packs" data-v="gp">Game packs only</button>
+        <button type="button" class="ghost" data-act="packs" data-v="none">Base game only</button>
+        <button type="button" class="ghost" data-act="packs" data-v="nobase">All except base game</button>
+      </div>
+      <div id="chips"></div>
+    </div>
+  </details>
+
+  <div id="roll"></div>
+
+  <section aria-label="History">
+    <div class="sec-head"><h2>Past rolls</h2><button type="button" class="ghost danger" id="clearhist" data-act="clearhist">Clear history</button></div>
+    <ul class="hist" id="hist"></ul>
+    <p class="note" style="margin-top:14px">Aspirations, traits, careers and skills are matched to the pack that adds them, and activities are headline features from each pack. The lists are short on purpose, so a roll never covers everything a pack has. Your settings, current roll and history save in this browser.</p>
+  </section>
+</div>
+
+<script>
+var KEY = "sims-challenge-roulette-v1";
+var BASE = "Base Game";
+
+/* Packs in release order. n = name, t = EP or GP, d = release date, f = headline features used as activities. */
+var P = [
+ {n:"Outdoor Retreat",t:"GP",d:"Jan 2015",f:["Camp out overnight in a tent","Roast marshmallows around a campfire","Hike the trails around Granite Falls","Cook and share meals at the campground","Meet other campers at the campground","Explore the wilderness"]},
+ {n:"Get to Work",t:"EP",d:"Mar 2015",f:["Work as a detective and solve cases","Treat patients as a doctor","Invent gadgets as a scientist","Open and run a retail shop","Welcome aliens, or become one","Visit the alien world of Sixam"]},
+ {n:"Spa Day",t:"GP",d:"Jul 2015",f:["Build up the Wellness skill","Give or get massages","Try aromatherapy treatments","Do yoga and meditation","Book spa treatments like facials and manicures","Build your own home spa","Take a spa day with a friend"]},
+ {n:"Get Together",t:"EP",d:"Dec 2015",f:["Start a club with its own rules and perks","Hold gatherings with your club members","Explore Windenburg","Hang out at a dance club","Open a club hangout like an arcade or cafe","Invite friends to join your club"]},
+ {n:"Dine Out",t:"GP",d:"Jun 2016",f:["Go out to eat and order from a waiter","Open and run your own restaurant","Design a menu and set prices","Work the host stand or wait tables","Cook as a restaurant chef","Go on a date at a restaurant"]},
+ {n:"City Living",t:"EP",d:"Nov 2016",f:["Live in a San Myshuno apartment","Attend a festival","Climb the political career","Try the social media career","Become a landlord for your building","Sing karaoke","Explore San Myshuno's neighborhoods"]},
+ {n:"Vampires",t:"GP",d:"Jan 2017",f:["Become a vampire","Master the Vampire Lore skill","Use your vampire powers","Manage a vampire's plasma needs and sun weakness","Explore Forgotten Hollow","Build a vampire family"]},
+ {n:"Parenthood",t:"GP",d:"May 2017",f:["Raise kids with Character Values","Use discipline and encouragement interactions","Guide a child's personality as they grow","Handle a teen's behavior as a parent","Work through parenting moods and challenges"]},
+ {n:"Cats & Dogs",t:"EP",d:"Nov 2017",f:["Adopt a cat or a dog","Visit Brindleton Bay","Train your pet","Work as a veterinarian","Open a vet clinic","Create a custom pet"]},
+ {n:"Jungle Adventure",t:"GP",d:"Feb 2018",f:["Explore the jungles of Selvadorada","Delve into temples and solve their traps","Dig up treasure and artifacts","Take a jungle vacation with your family","Build a jungle getaway"]},
+ {n:"Seasons",t:"EP",d:"Jun 2018",f:["Live through all four seasons and their weather","Celebrate the seasonal holidays","Join in seasonal activities","Dress your Sim for the weather","Plan around the calendar","Garden through the year"]},
+ {n:"Get Famous",t:"EP",d:"Nov 2018",f:["Pursue an acting career","Climb the fame ranks","Visit Del Sol Valley","Dodge paparazzi and fans","Go to auditions and film sets"]},
+ {n:"Strangerville",t:"GP",d:"Feb 2019",f:["Investigate the Strangerville mystery storyline","Visit the strange town of Strangerville","Gather clues about what is happening to the locals","Uncover the conspiracy"]},
+ {n:"Island Living",t:"EP",d:"Jun 2019",f:["Live in Sulani","Become a mermaid","Dive and snorkel","Visit the Island Elder","Build a beach home","Fish and relax island-style"]},
+ {n:"Realm of Magic",t:"GP",d:"Sep 2019",f:["Become a spellcaster","Learn spells and potions","Duel other spellcasters","Visit Glimmerbrook","Visit the Magic Realm"]},
+ {n:"Discover University",t:"EP",d:"Nov 2019",f:["Enroll at a university","Choose a major","Join a secret society","Live in the dorms","Join a campus club","Graduate and start a career"]},
+ {n:"Eco Lifestyle",t:"EP",d:"Jun 2020",f:["Manage your Eco Footprint","Vote on Neighborhood Action Plans","Upcycle and craft with the Fabricator","Live in Evergreen Harbor","Make your home greener"]},
+ {n:"Star Wars: Journey to Batuu",t:"GP",d:"Sep 2020",f:["Visit Black Spire Outpost","Pick a side: Resistance or First Order","Go on Batuu missions","Build and customize a droid"]},
+ {n:"Snowy Escape",t:"EP",d:"Nov 2020",f:["Ski and snowboard","Try rock climbing","Explore Mt. Komorebi","Live in a Japanese-inspired home","Spend a winter getaway"]},
+ {n:"Cottage Living",t:"EP",d:"Jul 2021",f:["Raise farm animals like cows and chickens","Garden and grow produce","Meet the villagers of Henford-on-Bagley","Cook with your garden produce","Settle into village life"]},
+ {n:"Dream Home Decorator",t:"GP",d:"Jul 2021",f:["Become an interior decorator","Take on decorating clients","Redesign homes room by room","Decorate on a client's budget"]},
+ {n:"My Wedding Stories",t:"GP",d:"Feb 2022",f:["Plan a wedding","Pick your wedding venue","Choose your wedding party","Hold the ceremony and reception","Dress the couple"]},
+ {n:"Werewolves",t:"GP",d:"Jun 2022",f:["Become a werewolf","Join a werewolf pack","Rise in rank within the pack","Explore Moonwood Mill","Use werewolf abilities"]},
+ {n:"High School Years",t:"EP",d:"Jul 2022",f:["Attend high school","Join school clubs","Go to prom","Keep up with homework and grades","Build teen friendships","Visit Copperdale"]},
+ {n:"Growing Together",t:"EP",d:"Mar 2023",f:["Care for an infant","Manage family dynamics","Move your family through life stages","Visit San Sequoia","Host a family gathering"]},
+ {n:"Horse Ranch",t:"EP",d:"Jul 2023",f:["Own and ride horses","Train your horse","Raise mini goats and sheep","Explore Chestnut Ridge","Work on the ranch"]},
+ {n:"For Rent",t:"EP",d:"Dec 2023",f:["Become a landlord","Manage your tenants","Live in a rented apartment","Visit Tomarang"]},
+ {n:"Lovestruck",t:"EP",d:"Jul 2024",f:["Chase romance and go on dates","Explore the new dating features","Build a relationship from the first spark","Try out the new romantic traits"]},
+ {n:"Life & Death",t:"EP",d:"Oct 2024",f:["Visit Ravenwood","Meet the Grim Reaper","Live as a ghost","Explore the afterlife","Deal with death and mourning"]},
+ {n:"Businesses & Hobbies",t:"EP",d:"Mar 2025",f:["Run a small business","Run a Dreamer or Schemer business","Learn Pottery","Try Tattooing","Make Kintsugi from broken ceramics","Explore Nordhaven's Gammelvik and Iverstad"]},
+ {n:"Enchanted by Nature",t:"EP",d:"Jul 2025",f:["Become a fairy","Use fairy abilities and Fairy Dust","Learn the Natural Living skill","Craft elixirs with the Apothecary skill","Work as a naturopath","Make decor with the Nature Press","Bring a gnome to life","Explore Innisgreen"]},
+ {n:"Adventure Awaits",t:"EP",d:"Oct 2025",f:["Take a getaway to Camp Gibbi Gibbi","Take a Revive & Thrive getaway","Take a Love Highland getaway","Plan trips with the Getaway Planner","Guide a child through Formative Moments","Meet an Imaginary Friend","Play with the Competitive trait","Explore Gibbi Point"]},
+ {n:"Royalty & Legacy",t:"EP",d:"Feb 2026",f:["Found a dynasty","Climb the noble ranks","Learn sword fighting","Survive a scandal","Take the throne","Explore Ondarion","Find the Backroom lot"]}
+];
+
+/* Aspirations, traits and careers by the pack that adds them. Edit these lists to change what can roll. */
+var ASP = {
+ "Base Game":["Bodybuilder","Bestselling Author","Master Actor","Musical Genius","Painter Extraordinaire","Chief of Mischief","Public Enemy","Big Happy Family","Successful Lineage","Master Chef","Master Mixologist","Fabulously Wealthy","Mansion Baron","Computer Whiz","Nerd Brain","Renaissance Sim","Serial Romantic","Soulmate","Angling Ace","Freelance Botanist","The Curator","Friend of the World","Joke Star","Party Animal","Neighborhood Confidante","World-Famous Celebrity","The Positivity Challenge"],
+ "Outdoor Retreat":["Outdoor Enthusiast"],
+ "Spa Day":["Inner Peace","Self-Care Specialist","Zen Guru"],
+ "Get Together":["Leader of the Pack"],
+ "City Living":["City Native"],
+ "Vampires":["Vampire Family","Master Vampire","Good Vampire"],
+ "Parenthood":["Super Parent"],
+ "Cats & Dogs":["Friend of the Animals"],
+ "Jungle Adventure":["Jungle Explorer","Archaeology Scholar"],
+ "Strangerville":["StrangerVille Mystery"],
+ "Island Living":["Beach Life"],
+ "Realm of Magic":["Spellcraft & Sorcery","Purveyor of Potions"],
+ "Discover University":["Academic"],
+ "Eco Lifestyle":["Master Maker","Eco Innovator"],
+ "Star Wars: Journey to Batuu":["Hope VS Order","Paragon of Hope","Enforcer of Order","Galactic Privateer"],
+ "Snowy Escape":["Extreme Sports Enthusiast","Mt. Komorebi Sightseer"],
+ "Cottage Living":["Country Caretaker"],
+ "Werewolves":["Werewolf Initiate","Lone Wolf","Emissary of the Collective","Wildfang Renegade","Cure Seeker"]
+};
+var TR = {
+ "Base Game":["Ambitious","Cheerful","Childish","Clumsy","Creative","Erratic","Genius","Gloomy","Goofball","Hot-Headed","Romantic","Self-Assured","Art Lover","Bookworm","Foodie","Geek","Loves Outdoors","Music Lover","Active","Glutton","Kleptomaniac","Lazy","Materialistic","Neat","Perfectionist","Slob","Vegetarian","Bro","Evil","Family-Oriented","Good","Hates Children","Insane","Jealous","Loner","Mean","Noncommittal","Outgoing","Self-Absorbed","Snob"],
+ "Outdoor Retreat":["Squeamish"],
+ "Spa Day":["High Maintenance"],
+ "Get Together":["Dance Machine","Insider"],
+ "City Living":["Unflirty"],
+ "Strangerville":["Paranoid"],
+ "Island Living":["Child of the Islands","Child of the Ocean"],
+ "Eco Lifestyle":["Maker","Recycle Disciple","Freegan","Green Fiend"],
+ "Snowy Escape":["Adventurous"],
+ "Cottage Living":["Lactose Intolerant"],
+ "High School Years":["Overachiever"],
+ "Horse Ranch":["Rancher"],
+ "For Rent":["Wise","Child of the Village"],
+ "Lovestruck":["Lovebug","Romantically Reserved"],
+ "Life & Death":["Chased by Death","Macabre","Skeptical"],
+ "Enchanted by Nature":["Mystical"],
+ "Adventure Awaits":["Competitive"]
+};
+var CAR = {
+ "Base Game":["Astronaut","Athlete","Business","Criminal","Culinary","Entertainer","Freelancer","Painter","Secret Agent","Style Influencer","Tech Guru","Writer","Babysitter (part-time)","Barista (part-time)","Fast Food Employee (part-time)","Manual Laborer (part-time)","Retail Employee (part-time)"],
+ "Get to Work":["Detective","Doctor","Scientist"],
+ "City Living":["Critic","Politician","Social Media"],
+ "Cats & Dogs":["Veterinarian"],
+ "Seasons":["Gardener"],
+ "Get Famous":["Actor"],
+ "Strangerville":["Military"],
+ "Island Living":["Conservationist","Lifeguard (part-time)","Fisherman (part-time)","Diver (part-time)"],
+ "Discover University":["Education","Engineer","Law"],
+ "Eco Lifestyle":["Civil Designer"],
+ "Snowy Escape":["Salaryperson"],
+ "Dream Home Decorator":["Interior Decorator"],
+ "For Rent":["Handyperson (part-time)"],
+ "Lovestruck":["Romance Consultant"],
+ "Life & Death":["Undertaker"],
+ "Enchanted by Nature":["Naturopath"],
+ "Adventure Awaits":["Park Worker"],
+ "Royalty & Legacy":["Noble"]
+};
+/* Things to do with the base game alone. */
+var BASE_ACT = [
+ "Throw a party for at least five Sims",
+ "Paint a piece you could sell",
+ "Cook a meal at a skill level you have never tried before",
+ "Catch a rare fish and cook it",
+ "Write a book and publish it",
+ "Grow a garden from seed and harvest it",
+ "Get married",
+ "Have a baby",
+ "Get a promotion at work",
+ "Make a best friend",
+ "Perform at an open mic",
+ "Redecorate a room in Build Mode",
+ "Build a new house from an empty lot",
+ "Learn a new skill to level 5",
+ "Pull a prank on a neighbor",
+ "Go on a first date",
+ "Finish a collection (fossils, frogs, gems or crystals)",
+ "Play video games all night",
+ "Take a Sim to the gym and build muscle",
+ "Visit every public venue in a town"
+];
+
+var TYPE = {};
+for (var pi = 0; pi < P.length; pi++) TYPE[P[pi].n] = P[pi].t;
+
+/* Skills by the pack that adds them. Minor skills such as Dancing and Pet Training are included. */
+var SKL = {
+ "Base Game":["Charisma","Comedy","Cooking","Fishing","Fitness","Gardening","Gourmet Cooking","Guitar","Handiness","Logic","Mischief","Mixology","Painting","Piano","Photography","Programming","Rocket Science","Video Gaming","Violin","Writing"],
+ "Outdoor Retreat":["Herbalism"],
+ "Get to Work":["Baking"],
+ "Spa Day":["Wellness"],
+ "Get Together":["DJ Mixing","Dancing"],
+ "City Living":["Singing"],
+ "Vampires":["Vampire Lore","Pipe Organ"],
+ "Parenthood":["Parenting"],
+ "Cats & Dogs":["Veterinarian","Pet Training"],
+ "Jungle Adventure":["Archaeology","Selvadoradian Culture"],
+ "Seasons":["Flower Arranging"],
+ "Get Famous":["Acting","Media Production"],
+ "Discover University":["Research & Debate","Robotics"],
+ "Eco Lifestyle":["Fabrication","Juice Fizzing"],
+ "Snowy Escape":["Skiing","Snowboarding","Rock Climbing"],
+ "Cottage Living":["Cross-Stitch"],
+ "Horse Ranch":["Riding","Nectar Making"],
+ "Businesses & Hobbies":["Pottery","Tattooing","Kintsugi"],
+ "Enchanted by Nature":["Natural Living","Apothecary"],
+ "Royalty & Legacy":["Sword Fighting"]
+};
+
+var KINDS = [
+  {k: "asp", label: "Aspiration", src: ASP},
+  {k: "trait", label: "Trait", src: TR},
+  {k: "career", label: "Career", src: CAR},
+  {k: "skill", label: "Skill to focus on", src: SKL}
+];
+
+var S = load() || {};
+if (!(S.n >= 1 && S.n <= 5)) S.n = 5;
+if (!S.off) S.off = {};
+if (!S.history) S.history = [];
+if (!S.lock) S.lock = {};
+var confirming = null;
+var copied = false;
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function rnd(n) { return Math.floor(Math.random() * n); }
+function on(pack) { return !S.off[pack]; }
+function nm(x) { return x ? x.t : "None"; }
+
+function pool(kind) {
+  var out = [], k, src, pack;
+  if (kind === "act") {
+    if (on(BASE)) for (k = 0; k < BASE_ACT.length; k++) out.push({t: BASE_ACT[k], s: BASE});
+    for (k = 0; k < P.length; k++) {
+      if (!on(P[k].n)) continue;
+      for (var j = 0; j < P[k].f.length; j++) out.push({t: P[k].f[j], s: P[k].n});
+    }
+    return out;
+  }
+  for (k = 0; k < KINDS.length; k++) if (KINDS[k].k === kind) src = KINDS[k].src;
+  for (pack in src) {
+    if (!on(pack)) continue;
+    for (var m = 0; m < src[pack].length; m++) out.push({t: src[pack][m], s: pack});
+  }
+  return out;
+}
+/* avoid: prefer other options, hard: never pick these. Returns null when nothing can fill the slot. */
+function pick(kind, avoid, hard) {
+  var all = pool(kind).filter(function (x) { return hard.indexOf(x.t) < 0; });
+  if (!all.length) return null;
+  var ok = all.filter(function (x) { return avoid.indexOf(x.t) < 0; });
+  if (!ok.length) ok = all;
+  var x = ok[rnd(ok.length)];
+  return {t: x.t, s: x.s};
+}
+function actTexts() { return S.roll.acts.map(function (a) { return a.t; }); }
+function wantActs() { return Math.min(S.n, pool("act").length); }
+
+function newRoll() {
+  var prev = S.roll, r = {acts: []}, i, want = wantActs();
+  for (var k = 0; k < KINDS.length; k++) {
+    var key = KINDS[k].k;
+    r[key] = (prev && S.lock[key]) ? prev[key] : pick(key, prev && prev[key] ? [prev[key].t] : [], []);
+  }
+  var taken = [], before = prev ? prev.acts.map(function (x) { return x.t; }) : [];
+  for (i = 0; i < want; i++) if (S.lock["a" + i] && prev && prev.acts[i]) taken.push(prev.acts[i].t);
+  for (i = 0; i < want; i++) {
+    var lk = S.lock["a" + i], old = prev && prev.acts[i];
+    if (lk && old) { r.acts.push(old); continue; }
+    var a = pick("act", before, taken);
+    if (!a) break;
+    a.done = false; r.acts.push(a); taken.push(a.t);
+  }
+  return r;
+}
+function archive() {
+  if (!S.roll) return;
+  var d = 0;
+  for (var i = 0; i < S.roll.acts.length; i++) if (S.roll.acts[i].done) d++;
+  S.history.unshift({asp: S.roll.asp, trait: S.roll.trait, career: S.roll.career, skill: S.roll.skill, done: d, total: S.roll.acts.length});
+  S.history = S.history.slice(0, 10);
+}
+function ensure() {
+  if (!S.roll) { S.roll = newRoll(); return; }
+  if (S.roll.skill === undefined) S.roll.skill = pick("skill", [], []);
+  var want = wantActs();
+  while (S.roll.acts.length > want) { S.roll.acts.pop(); delete S.lock["a" + S.roll.acts.length]; }
+  while (S.roll.acts.length < want) {
+    var a = pick("act", [], actTexts());
+    if (!a) break;
+    a.done = false; S.roll.acts.push(a);
+  }
+}
+
+function pillHtml(s) {
+  if (s === BASE) return '<span class="pill">BASE GAME</span>';
+  return '<span class="pill ' + (TYPE[s] === "EP" ? "ep" : "gp") + '">' + esc(s) + "</span>";
+}
+function btnsHtml(key, canReroll) {
+  var lk = !!S.lock[key];
+  return '<span class="btns"><button type="button" class="mini" data-act="lock" data-key="' + key + '" aria-pressed="' + lk + '">' + (lk ? "Locked" : "Lock") + '</button>' +
+    '<button type="button" class="mini" data-act="reroll" data-key="' + key + '"' + (lk || !canReroll ? " disabled" : "") + ">Reroll</button></span>";
+}
+function copyText() {
+  var r = S.roll, lines = ["Aspiration: " + nm(r.asp), "Trait: " + nm(r.trait), "Career: " + nm(r.career), "Skill to focus on: " + nm(r.skill), "Activities:"];
+  if (!r.acts.length) lines.push("- None");
+  for (var i = 0; i < r.acts.length; i++) lines.push("- " + r.acts[i].t + " (" + r.acts[i].s + ")");
+  return lines.join("\n");
+}
+
+function renderPacks() {
+  var eps = P.filter(function (p) { return p.t === "EP"; }), gps = P.filter(function (p) { return p.t === "GP"; });
+  var onCount = P.filter(function (p) { return on(p.n); }).length;
+  document.getElementById("packsum").textContent = (on(BASE) ? "Base game + " : "No base game + ") + onCount + " of " + P.length + " packs";
+  function group(title, list) {
+    var h = '<div class="group"><h3>' + title + '</h3><div class="chips">';
+    for (var i = 0; i < list.length; i++) {
+      h += '<button type="button" class="chip" data-act="pack" data-p="' + esc(list[i].n) + '" aria-pressed="' + on(list[i].n) + '">' + esc(list[i].n) + "</button>";
+    }
+    return h + "</div></div>";
+  }
+  document.getElementById("chips").innerHTML =
+    '<div class="group"><h3>Base game</h3><div class="chips"><button type="button" class="chip" data-act="pack" data-p="' + BASE + '" aria-pressed="' + on(BASE) + '">Base game</button></div></div><div style="height:14px"></div>' +
+    group("Expansion packs", eps) + '<div style="height:14px"></div>' + group("Game packs", gps);
+}
+
+function render() {
+  ensure();
+  var segs = document.querySelectorAll("#seg button");
+  for (var s = 0; s < segs.length; s++) segs[s].setAttribute("aria-pressed", String(+segs[s].getAttribute("data-v") === S.n));
+  renderPacks();
+
+  var r = S.roll, done = 0, i;
+  for (i = 0; i < r.acts.length; i++) if (r.acts[i].done) done++;
+  var h = '<div class="card"><div class="card-head"><span class="eyebrow">Your Sim</span><span class="pool">Pool: ' +
+    pool("asp").length + " aspirations, " + pool("trait").length + " traits, " + pool("career").length + " careers, " + pool("skill").length + " skills, " + pool("act").length + " activities</span></div>";
+  h += '<ul class="rows core">';
+  for (var k = 0; k < KINDS.length; k++) {
+    var K = KINDS[k], it = r[K.k];
+    h += '<li><span class="cell"><span class="eyebrow">' + K.label + '</span><span class="val"' + (it ? "" : ' style="color:var(--muted);font-weight:500;font-style:italic"') + ">" + esc(nm(it)) + "</span>" + (it ? pillHtml(it.s) : "") + "</span>" + btnsHtml(K.k, pool(K.k).length > 1) + "</li>";
+  }
+  h += "</ul></div>";
+
+  h += '<div class="card" style="margin-top:22px"><div class="progress"><div class="progress-top"><span class="eyebrow">Activities</span><strong>' + done + " of " + r.acts.length + ' done</strong></div>' +
+    '<div class="bar"><i style="width:' + (r.acts.length ? done / r.acts.length * 100 : 0) + '%"></i></div></div>';
+  if (r.acts.length && done === r.acts.length) h += '<div class="finished">Challenge complete. Roll again when you are ready.</div>';
+  h += '<ul class="rows acts">';
+  var spare = pool("act").length - r.acts.length;
+  if (!r.acts.length) h += '<li><span class="cell"><span class="txt" style="color:var(--muted);font-style:italic">None</span></span></li>';
+  for (i = 0; i < r.acts.length; i++) {
+    var a = r.acts[i], id = "act" + i;
+    h += '<li class="' + (a.done ? "done" : "") + '"><span class="cell"><label for="' + id + '"><input type="checkbox" id="' + id + '" data-act="toggle" data-i="' + i + '"' + (a.done ? " checked" : "") + '><span class="txt">' + esc(a.t) + "</span></label>" + pillHtml(a.s) + "</span>" + btnsHtml("a" + i, spare > 0) + "</li>";
+  }
+  h += "</ul>";
+  h += '<div class="actions" style="margin-top:8px"><button type="button" class="ghost" data-act="copy">' + (copied ? "Copied" : "Copy challenge") + "</button></div></div>";
+  document.getElementById("roll").innerHTML = h;
+
+  var hl = "";
+  for (var j = 0; j < S.history.length; j++) {
+    var e = S.history[j];
+    hl += '<li><span class="h-main">' + esc(nm(e.asp)) + ' <span class="h-sub">· ' + esc(nm(e.trait)) + " · " + esc(nm(e.career)) + (e.skill ? " · " + esc(e.skill.t) : "") + '</span></span><span class="h-n">' + e.done + "/" + e.total + "</span></li>";
+  }
+  document.getElementById("hist").innerHTML = hl || '<li><span class="h-sub">Rolled challenges will show up here once you roll a new one.</span></li>';
+  var ch = document.getElementById("clearhist");
+  ch.textContent = confirming === "clearhist" ? "Tap again to clear" : "Clear history";
+  ch.setAttribute("data-confirm", confirming === "clearhist" ? "1" : "0");
+  ch.hidden = !S.history.length;
+}
+
+document.addEventListener("click", function (e) {
+  var t = e.target.closest("[data-act]");
+  if (!t) return;
+  var a = t.getAttribute("data-act"), key = t.getAttribute("data-key"), i;
+  if (a !== "clearhist") confirming = null;
+  if (a !== "copy") copied = false;
+  if (a === "n") {
+    S.n = +t.getAttribute("data-v");
+  } else if (a === "rollall") {
+    archive(); S.roll = newRoll();
+  } else if (a === "lock") {
+    if (S.lock[key]) delete S.lock[key]; else S.lock[key] = true;
+  } else if (a === "reroll") {
+    if (S.lock[key]) return;
+    if (/^a\d+$/.test(key)) {
+      i = +key.slice(1);
+      var others = actTexts().filter(function (x, idx) { return idx !== i; });
+      var n = pick("act", [S.roll.acts[i].t], others);
+      if (n) { n.done = false; S.roll.acts[i] = n; }
+    } else {
+      S.roll[key] = pick(key, S.roll[key] ? [S.roll[key].t] : [], []);
+    }
+  } else if (a === "toggle") {
+    S.roll.acts[+t.getAttribute("data-i")].done = t.checked;
+  } else if (a === "pack") {
+    var p = t.getAttribute("data-p");
+    if (S.off[p]) delete S.off[p]; else S.off[p] = true;
+  } else if (a === "packs") {
+    var v = t.getAttribute("data-v");
+    S.off = {};
+    for (i = 0; i < P.length; i++) {
+      if (v === "none" || (v === "ep" && P[i].t !== "EP") || (v === "gp" && P[i].t !== "GP")) S.off[P[i].n] = true;
+    }
+    if (v === "nobase") S.off[BASE] = true;
+  } else if (a === "clearhist") {
+    if (confirming !== "clearhist") { confirming = "clearhist"; render(); return; }
+    S.history = []; confirming = null;
+  } else if (a === "copy") {
+    var txt = copyText();
+    try {
+      navigator.clipboard.writeText(txt).then(function () { copied = true; render(); }, function () { copied = false; });
+    } catch (err) {}
+    return;
+  }
+  save(); render();
+});
+
+render();
+save();
+</script>
+
+</body></html>
